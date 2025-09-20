@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Enhanced Daily Workflow Planner</title>
+  <!-- Preconnect to frequently used CDNs for faster loading -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://www.gstatic.com">
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css"> <!-- Link to your new CSS file -->
+</head>
+<body>
+  <!-- Modal Backdrop (already correctly placed) -->
+  <div id="modalBackdrop"></div>
+
+  <!-- Authentication Modal - MOVED OUTSIDE .container -->
+  <div id="authModal" style="display: none;">
+    <h2>Sign In or Sign Up</h2>
+    <form id="authForm">
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Password (at least 6 characters)" required>
+      <button type="button" onclick="handleLogin()">Login</button>
+      <button type="button" onclick="handleSignup()">Sign Up</button>
+    </form>
+    <p id="authError"></p>
+    <p id="authLoading">Loading...</p>
+    <button type="button" onclick="toggleModal(authModal, false)" class="close-button">Close</button>
+  </div>
+
+  <!-- Quick Add Task Modal - MOVED OUTSIDE .container -->
+  <div id="quickAddTaskModal" style="display: none;">
+    <h2>Quick Add New Task</h2>
+    <form id="quickAddTaskForm">
+      <input type="text" id="quick-task-description" placeholder="Task description" required>
+      <select id="quick-task-hour">
+        <!-- Hours will be populated by JS -->
+      </select>
+      <select id="quick-task-priority" class="priority-select">
+        <option value="none">Priority: None</option>
+        <option value="low">Priority: Low</option>
+        <option value="medium">Priority: Medium</option>
+        <option value="high">Priority: High</option>
+      </select>
+      <button type="button" onclick="handleQuickAddTask()">Add Task</button>
+    </form>
+    <button type="button" onclick="toggleModal(quickAddTaskModal, false)" class="close-button">Close</button>
+  </div>
+
+  <!-- My Tasks Modal - MOVED OUTSIDE .container -->
+  <div id="myTasksModal" style="display: none;">
+    <h2>My Task Templates</h2>
+    <div id="myTasksList">
+      <!-- User tasks will be listed here by JS -->
+      <p style="text-align: center; color: #777;">No tasks added yet.</p>
+    </div>
+    <div>
+      <input type="text" id="newTaskTemplateInput" placeholder="Enter new task template" maxlength="100">
+      <button onclick="addQuickTaskTemplate()"><i class="fas fa-plus"></i> Add Template</button>
+    </div>
+    <button type="button" onclick="toggleModal(myTasksModal, false)" class="close-button">Close</button>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1>Daily Workflow Planner</h1>
+      <p class="subtitle">Plan your day hour by hour and track your progress</p>
+      <div id="auth-section">
+        <button id="login-btn" onclick="toggleModal(authModal, true)">Login</button>
+        <button id="logout-btn">Logout</button>
+        <span id="user-status">Not logged in</span>
+      </div>
+      <button id="dark-mode-toggle"><i class="fas fa-moon"></i> Dark Mode</button>
+      <button id="quick-add-task-btn" onclick="toggleModal(quickAddTaskModal, true)"><i class="fas fa-plus"></i> Add Task</button>
+      <button id="manage-tasks-btn" onclick="toggleModal(myTasksModal, true)"><i class="fas fa-tasks"></i> My Tasks</button>
+      <button id="reset-day"><i class="fas fa-trash"></i> Reset Day</button>
+    </header>
+
+    <p id="not-logged-in-message">You must log in to edit or save data. Data is cloud-only.</p>
+
+    <div class="main-content">
+      <div class="planner-section" style="flex: 1;">
+        <div class="date-selector">
+          <h2><i class="fas fa-calendar-alt"></i> Select Date</h2>
+          <input type="date" id="date-picker" class="date-picker">
+          <div class="date-display" id="date-display">Today: Loading...</div>
+        </div>
+
+        <div class="planner-container">
+          <table class="planner-table">
+            <thead>
+              <tr>
+                <th class="time-column">Time</th>
+                <th class="task-column">Task To Be Done</th>
+                <th class="priority-column">Priority</th>
+                <th class="done-column">What Has Been Done</th>
+                <th class="status-column">Status</th>
+              </tr>
+            </thead>
+            <tbody id="planner-body">
+              <!-- Rows will be generated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <h2 id="progress-title"><i class="fas fa-chart-pie"></i> Daily Progress</h2>
+        <select id="period-selector">
+          <option value="daily" selected>Daily</option>
+          <option value="weekly">Weekly (Last 7 Days)</option>
+          <option value="monthly">Monthly (Last 30 Days)</option>
+        </select>
+        <div class="chart-container">
+          <canvas id="progress-chart"></canvas>
+        </div>
+        <div id="progress-text">Progress: 0% completed (of tracked hours)</div>
+        <div class="day-status status-lost" id="period-status">Day Status: Not enough data</div>
+      </div>
+    </div>
+
+    <div class="instructions">
+      <h2><i class="fas fa-info-circle"></i> How to Use This Planner</h2>
+      <ul>
+        <li>Select a date using the date picker</li>
+        <li>**New!** Use the "Add Task" button for quick entry.</li>
+        <li>**New!** Manage reusable task templates with the "My Tasks" button.</li>
+        <li>**New!** For each hour, you can type a task OR select a template from the dropdown.</li>
+        <li>**New!** Press 'Enter' in task textareas for point-wise bullets.</li>
+        <li>Set a priority (None, Low, Medium, High) for each task.</li>
+        <li>After completion, update "What Has Been Done" (multi-line supported)</li>
+        <li>Mark hours as Completed or Lost using Status buttons</li>
+        <li>View your progress in the pie chart - if you complete more than 70% of tasks, your day is marked as "Done"</li>
+        <li>Switch between daily, weekly, or monthly progress views using the dropdown</li>
+        <li>**New!** Toggle Dark Mode for a different visual experience.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module" src="script.js"></script> <!-- Link to your new JS file -->
+</body>
+</html>
